@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SketchUp Kursi</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --wood: #C8A96E;
+    --wood-light: #E8D5B0;
+    --dark: #111111;
+    --mid: #1E1E1E;
+    --card: #252525;
+    --text: #F0E8DC;
+    --muted: #888070;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--dark);
+    color: var(--text);
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* SLIDES CONTAINER */
+  .slides {
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+    overflow: hidden;
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* Animate children when active */
+  .slide.active .anim { animation: fadeUp 0.55s cubic-bezier(.22,.68,0,1.2) both; }
+  .slide.active .anim:nth-child(1) { animation-delay: 0.05s; }
+  .slide.active .anim:nth-child(2) { animation-delay: 0.18s; }
+  .slide.active .anim:nth-child(3) { animation-delay: 0.30s; }
+  .slide.active .anim:nth-child(4) { animation-delay: 0.40s; }
+  .slide.active .anim:nth-child(5) { animation-delay: 0.50s; }
+  .slide.active .anim:nth-child(6) { animation-delay: 0.58s; }
+  .slide.active .anim:nth-child(7) { animation-delay: 0.65s; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* NAVIGATION */
+  .nav {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    z-index: 100;
+    background: rgba(30,30,30,0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid #333;
+    border-radius: 50px;
+    padding: 10px 20px;
+  }
+
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 4px;
+    transition: color 0.2s;
+    line-height: 1;
+  }
+  .nav-btn:hover { color: var(--wood); }
+  .nav-btn:disabled { color: #444; cursor: default; }
+
+  .nav-counter {
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 60px;
+    text-align: center;
+    letter-spacing: 1px;
+  }
+
+  .dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #444;
+    transition: background 0.3s, transform 0.3s;
+    cursor: pointer;
+  }
+  .dot.active {
+    background: var(--wood);
+    transform: scale(1.4);
+  }
+
+  /* PROGRESS BAR */
+  .progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 2px;
+    background: var(--wood);
+    transition: width 0.4s ease;
+    z-index: 200;
+  }
+
+  /* SLIDE NUMBER */
+  .slide-num {
+    position: fixed;
+    top: 24px;
+    right: 32px;
+    font-size: 11px;
+    color: #444;
+    letter-spacing: 2px;
+    z-index: 100;
+  }
+
+  /* ============ SLIDE STYLES ============ */
+
+  /* Slide 1 — HERO */
+  #s1 {
+    background: radial-gradient(ellipse at 50% 0%, rgba(200,169,110,0.15) 0%, transparent 60%),
+                linear-gradient(160deg, #1A1410 0%, #111 100%);
+    text-align: center;
+  }
+
+  #s1 .tag {
+    display: inline-block;
+    background: rgba(200,169,110,0.15);
+    border: 1px solid rgba(200,169,110,0.35);
+    color: var(--wood);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 6px 20px;
+    border-radius: 2px;
+    margin-bottom: 36px;
+  }
+
+  #s1 h1 {
+    font-size: clamp(40px, 6vw, 76px);
+    font-weight: 800;
+    letter-spacing: -3px;
+    line-height: 1;
+    margin-bottom: 20px;
+  }
+
+  #s1 h1 em {
+    font-style: normal;
+    color: var(--wood);
+  }
+
+  #s1 .sub {
+    font-size: clamp(14px, 1.8vw, 18px);
+    color: var(--muted);
+    max-width: 480px;
+    margin: 0 auto 52px;
+  }
+
+  #s1 .stats {
+    display: flex;
+    gap: 64px;
+    justify-content: center;
+  }
+
+  #s1 .stat-n {
+    font-size: 42px;
+    font-weight: 800;
+    color: var(--wood);
+    line-height: 1;
+  }
+
+  #s1 .stat-l {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* Slide 2 — KIM UCHUN */
+  #s2 {
+    background: var(--dark);
+  }
+
+  #s2 .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    width: 100%;
+    max-width: 820px;
+  }
+
+  .for-card {
+    background: var(--card);
+    border: 1px solid #2E2E2E;
+    border-radius: 12px;
+    padding: 32px;
+  }
+
+  .for-card .ico { font-size: 36px; margin-bottom: 14px; }
+  .for-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .for-card p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* Slide 3 — MUAMMOLAR */
+  #s3 { background: var(--dark); }
+
+  #s3 .prob-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    width: 100%;
+    max-width: 860px;
+  }
+
+  .prob {
+    background: var(--card);
+    border: 1px solid #2A2A2A;
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .prob .ico { font-size: 20px; margin-bottom: 8px; }
+  .prob h4 { font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+  .prob p { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+  /* Slide 4-9 — MODULLAR */
+  .module-slide {
+    background: var(--dark);
+    text-align: center;
+  }
+
+  .module-num-big {
+    font-size: 120px;
+    font-weight: 900;
+    color: rgba(200,169,110,0.08);
+    line-height: 1;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -55%);
+    letter-spacing: -8px;
+    pointer-events: none;
+  }
+
+  .module-content {
+    position: relative;
+    z-index: 2;
+    max-width: 640px;
+    text-align: center;
+  }
+
+  .module-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--wood);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .module-title {
+    font-size: clamp(28px, 4vw, 46px);
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    margin-bottom: 20px;
+    line-height: 1.1;
+  }
+
+  .module-desc {
+    font-size: 16px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 32px;
+  }
+
+  .module-points {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+
+  .mp {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 14px;
+  }
+
+  .mp::before {
+    content: '✦';
+    color: var(--wood);
+    font-size: 10px;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  .module-days-badge {
+    display: inline-block;
+    background: rgba(200,169,110,0.12);
+    border: 1px solid rgba(200,169,110,0.25);
+    color: var(--wood);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 16px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    margin-bottom: 24px;
+  }
+
+  /* Slide — NATIJALAR */
+  #s10 { background: linear-gradient(160deg, #1A1410, #111); }
+
+  #s10 .res-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    width: 100%;
+    max-width: 860px;
+  }
+
+  .res-item {
+    padding: 24px;
+    background: rgba(200,169,110,0.06);
+    border: 1px solid rgba(200,169,110,0.15);
+    border-radius: 10px;
+  }
+
+  .res-item .ri { font-size: 22px; margin-bottom: 10px; }
+  .res-item p { font-size: 13px; font-weight: 500; line-height: 1.5; }
+
+  /* Slide — NARX */
+  #s11 { background: var(--dark); }
+
+  #s11 .price-wrap {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    width: 100%;
+    max-width: 720px;
+    flex-wrap: wrap;
+  }
+
+  .pc {
+    flex: 1;
+    min-width: 200px;
+    background: var(--card);
+    border: 1px solid #2E2E2E;
+    border-radius: 14px;
+    padding: 40px 36px;
+    text-align: center;
+    position: relative;
+  }
+
+  .pc.hot {
+    border-color: var(--wood);
+    background: linear-gradient(160deg, rgba(200,169,110,0.1), var(--card));
+  }
+
+  .pc.hot::after {
+    content: '★ TAVSIYA';
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--wood);
+    color: #111;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  .pc-label { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+  .pc-who { font-size: 17px; font-weight: 600; margin-bottom: 24px; }
+  .pc-price { font-size: 58px; font-weight: 900; color: var(--wood); line-height: 1; }
+  .pc-note { font-size: 13px; color: var(--muted); margin-top: 6px; margin-bottom: 20px; }
+  .pc-save {
+    font-size: 13px;
+    color: var(--text);
+    background: rgba(200,169,110,0.1);
+    border-radius: 6px;
+    padding: 8px 14px;
+  }
+  .pc-save strong { color: var(--wood); }
+
+  /* Slide — FINAL CTA */
+  #s12 {
+    background: radial-gradient(ellipse at 50% 100%, rgba(200,169,110,0.18) 0%, transparent 70%),
+                linear-gradient(160deg, #111, #1A1410);
+    text-align: center;
+  }
+
+  #s12 h2 {
+    font-size: clamp(32px, 5vw, 60px);
+    font-weight: 800;
+    letter-spacing: -2px;
+    margin-bottom: 16px;
+    line-height: 1.05;
+  }
+
+  #s12 h2 em { font-style: normal; color: var(--wood); }
+
+  #s12 p {
+    font-size: 16px;
+    color: var(--muted);
+    margin-bottom: 48px;
+  }
+
+  #s12 .contact-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  #s12 .cline {
+    font-size: 15px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #s12 .cline span { color: var(--wood); font-weight: 600; }
+
+  /* SECTION HEADERS */
+  .sh {
+    text-align: center;
+    margin-bottom: 36px;
+    width: 100%;
+  }
+
+  .sh-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--wood);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .sh-title {
+    font-size: clamp(24px, 3.5vw, 40px);
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1.1;
+  }
+
+  @media (max-width: 700px) {
+    .slide { padding: 52px 14px 80px; }
+    #s2 .grid2 { grid-template-columns: 1fr; gap: 12px; }
+    #s3 .prob-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .prob { padding: 14px; }
+    .prob .ico { font-size: 18px; margin-bottom: 6px; }
+    .prob h4 { font-size: 11px; }
+    .prob p { font-size: 10px; }
+    #s10 .res-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .res-item { padding: 14px; }
+    .res-item .ri { font-size: 18px; margin-bottom: 6px; }
+    .res-item p { font-size: 11px; }
+    #s11 .price-wrap { flex-direction: column; align-items: center; }
+    .pc { min-width: 260px; max-width: 320px; padding: 28px 24px; }
+    .pc-price { font-size: 46px; }
+    .module-num-big { font-size: 70px; }
+    .module-title { font-size: clamp(22px, 6vw, 38px); }
+    .module-desc { font-size: 13px; margin-bottom: 20px; }
+    .module-points { gap: 8px; }
+    .mp { font-size: 12px; }
+    #s1 .stats { gap: 28px; }
+    #s1 .stat-n { font-size: 30px; }
+    #s1 h1 { letter-spacing: -2px; }
+    .sh { margin-bottom: 20px; }
+    .sh-title { font-size: clamp(20px, 5vw, 32px); }
+    #s12 h2 { font-size: clamp(26px, 7vw, 48px); }
+    #s12 p { font-size: 13px; margin-bottom: 28px; }
+    #s12 .cline { font-size: 13px; }
+    .for-card { padding: 20px; }
+    .for-card h3 { font-size: 16px; }
+    .for-card p { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+<div class="slide-num" id="slideNum">01 / 12</div>
+
+<div class="slides" id="slides">
+
+  <!-- SLIDE 1: HERO -->
+  <div class="slide active" id="s1">
+    <div class="tag anim">Professional · Offline · 10 kun</div>
+    <h1 class="anim">SketchUp bilan<br><em>professional</em><br>mebel dizayni</h1>
+    <p class="sub anim">Zamerschikdan dizaynerga — raskroy, Giblab va 3D modellash</p>
+    <div class="stats anim">
+      <div><div class="stat-n">10</div><div class="stat-l">Kun</div></div>
+      <div><div class="stat-n">6</div><div class="stat-l">Modul</div></div>
+      <div><div class="stat-n">100%</div><div class="stat-l">Amaliyot</div></div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: KIM UCHUN -->
+  <div class="slide" id="s2">
+    <div class="sh anim">
+      <div class="sh-tag">Auditoriya</div>
+      <div class="sh-title">Kurs kim uchun?</div>
+    </div>
+    <div class="grid2 anim">
+      <div class="for-card">
+        <div class="ico">📐</div>
+        <h3>Yangi boshlovchilar</h3>
+        <p>SketchUp'ni hech qachon ishlatmagan, lekin mebel sohasida ishlashni xohlaydiganlar. Noldan professional darajaga chiqasiz.</p>
+      </div>
+      <div class="for-card">
+        <div class="ico">🔧</div>
+        <h3>Zamerschiklar</h3>
+        <p>O'lchov olish va hisob-kitob qiladiganlar uchun. SketchUp + Giblab tandemida ishni tezlatish va xatolarni kamaytirish.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: MUAMMOLAR -->
+  <div class="slide" id="s3">
+    <div class="sh anim">
+      <div class="sh-tag">Muammo</div>
+      <div class="sh-title">Qanday muammolarga yechim topasiz?</div>
+    </div>
+    <div class="prob-grid">
+      <div class="prob anim">
+        <div class="ico">📐</div>
+        <h4>Chizma tushunmay qolish</h4>
+        <p>Loyihani xayolda ko'rish qiyin — 3D model hamma narsani aniq ko'rsatadi</p>
+      </div>
+      <div class="prob anim">
+        <div class="ico">💸</div>
+        <h4>Noto'g'ri hisob</h4>
+        <p>Material isrofi va xato o'lchamlar yo'qotadigan pulga chek qo'yiladi</p>
+      </div>
+      <div class="prob anim">
+        <div class="ico">🤝</div>
+        <h4>Mijozni ishontira olmaslik</h4>
+        <p>Vizual taqdimot bilan mijoz mebeli oldindan ko'radi — savdo osonlashadi</p>
+      </div>
+      <div class="prob anim">
+        <div class="ico">⏱️</div>
+        <h4>Vaqt yo'qotish</h4>
+        <p>Qo'lda hisoblash va qayta o'zgartirishlar — avtomatlashuv bilan tejaysiz</p>
+      </div>
+      <div class="prob anim">
+        <div class="ico">🔧</div>
+        <h4>Giblab'ni bilmaslik</h4>
+        <p>Qirqim hisobini qo'lda qilish xatolarga olib keladi — Giblab bilan aniq</p>
+      </div>
+      <div class="prob anim">
+        <div class="ico">📊</div>
+        <h4>Raqobatdan orqada</h4>
+        <p>Professional chizmalar va taklif sizni bozorda ajralib turishga yordam beradi</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: MODUL 1 -->
+  <div class="slide module-slide" id="s4">
+    <div class="module-num-big">01</div>
+    <div class="module-content">
+      <div class="module-tag anim">Modul 1 · 1–2 kun</div>
+      <div class="module-days-badge anim">🗓 1–2-kun</div>
+      <div class="module-title anim">SketchUp'ga kirish<br>va interfeys</div>
+      <div class="module-desc anim">Dasturni o'rnatishdan tortib ish muhitini sozlashgacha — siz tayyor boshlanasiz</div>
+      <div class="module-points anim">
+        <div class="mp">Dasturni o'rnatish va sozlash</div>
+        <div class="mp">Asosiy asboblar va navigatsiya</div>
+        <div class="mp">Qatlamlar (layers) bilan ishlash</div>
+        <div class="mp">Fayl saqlash va eksport qilish</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: MODUL 2 -->
+  <div class="slide module-slide" id="s5">
+    <div class="module-num-big">02</div>
+    <div class="module-content">
+      <div class="module-tag anim">Modul 2 · 3-kun</div>
+      <div class="module-days-badge anim">🗓 3-kun</div>
+      <div class="module-title anim">Asosiy chizish<br>va o'lchash</div>
+      <div class="module-desc anim">Aniq o'lchamlar bilan ishlash — mebel dunyosida millimetr muhim</div>
+      <div class="module-points anim">
+        <div class="mp">Liniya, to'rtburchak, aylana asboblari</div>
+        <div class="mp">Aniq o'lchamlar kiritish</div>
+        <div class="mp">Push/Pull bilan 3D shakllar</div>
+        <div class="mp">Guruhlar va komponentlar</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: MODUL 3 -->
+  <div class="slide module-slide" id="s6">
+    <div class="module-num-big">03</div>
+    <div class="module-content">
+      <div class="module-tag anim">Modul 3 · 4–5-kun</div>
+      <div class="module-days-badge anim">🗓 4–5-kun</div>
+      <div class="module-title anim">Mebel<br>modellash</div>
+      <div class="module-desc anim">Shkaf, oshxona, stol — real loyihalarni bosqichma-bosqich qurish</div>
+      <div class="module-points anim">
+        <div class="mp">Shkaf va eshik konstruktsiyasi</div>
+        <div class="mp">Oshxona to'plami modeli</div>
+        <div class="mp">Stol va stul yasash</div>
+        <div class="mp">O'lchamlarni tekshirish va tuzatish</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: MODUL 4 -->
+  <div class="slide module-slide" id="s7">
+    <div class="module-num-big">04</div>
+    <div class="module-content">
+      <div class="module-tag anim">Modul 4 · 6-kun</div>
+      <div class="module-days-badge anim">🗓 6-kun</div>
+      <div class="module-title anim">Materiallar<br>va teksturalar</div>
+      <div class="module-desc anim">Egger, MDF — haqiqiy mebel materiallari bilan ishlash</div>
+      <div class="module-points anim">
+        <div class="mp">Egger rang palitrasini qo'llash</div>
+        <div class="mp">MDF va faner teksturalari</div>
+        <div class="mp">Realga yaqin ko'rinish yaratish</div>
+        <div class="mp">Mijozga qulay visualizatsiya</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: MODUL 5 -->
+  <div class="slide module-slide" id="s8">
+    <div class="module-num-big">05</div>
+    <div class="module-content">
+      <div class="module-tag anim">Modul 5 · 7–9-kun</div>
+      <div class="module-days-badge anim">🗓 7–9-kun</div>
+      <div class="module-title anim">Raskroy<br>va Giblab</div>
+      <div class="module-desc anim">Eng muhim modul — material tejash va xatosiz qirqim</div>
+      <div class="module-points anim">
+        <div class="mp">Detallarni to'g'ri raskroy qilish</div>
+        <div class="mp">Giblab dasturiga import</div>
+        <div class="mp">Avtomatik qirqim hisoblash</div>
+        <div class="mp">Material isrofini minimallashtirish</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: MODUL 6 -->
+  <div class="slide module-slide" id="s9">
+    <div class="module-num-big">06</div>
+    <div class="module-content">
+      <div class="module-tag anim">Modul 6 · 10-kun</div>
+      <div class="module-days-badge anim">🗓 10-kun</div>
+      <div class="module-title anim">Mijozga taqdimot<br>va yakuniy loyiha</div>
+      <div class="module-desc anim">O'rganilgan hamma narsa — bitta real loyihada</div>
+      <div class="module-points anim">
+        <div class="mp">Chizma eksport va PDF tayyorlash</div>
+        <div class="mp">Mijozga professional taqdimot</div>
+        <div class="mp">Haqiqiy loyiha ustida amaliyot</div>
+        <div class="mp">Sertifikat va keyingi qadamlar</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: NATIJALAR -->
+  <div class="slide" id="s10">
+    <div class="sh anim">
+      <div class="sh-tag">Natija</div>
+      <div class="sh-title">Kurs tugagach nima qila olasiz?</div>
+    </div>
+    <div class="res-grid">
+      <div class="res-item anim">
+        <div class="ri">🏗️</div>
+        <p>Har qanday mebel loyihasini SketchUp'da 3D qura olasiz</p>
+      </div>
+      <div class="res-item anim">
+        <div class="ri">🎯</div>
+        <p>Mijozga professional vizual taqdimot ko'rsata olasiz</p>
+      </div>
+      <div class="res-item anim">
+        <div class="ri">✂️</div>
+        <p>Raskroyni to'g'ri va isrofsiz hisoblaysiz</p>
+      </div>
+      <div class="res-item anim">
+        <div class="ri">⚡</div>
+        <p>Giblab orqali qirqim jadvalini avtomatik tuzasiz</p>
+      </div>
+      <div class="res-item anim">
+        <div class="ri">💰</div>
+        <p>Vaqt va material tejab — foydangiz oshadi</p>
+      </div>
+      <div class="res-item anim">
+        <div class="ri">🏆</div>
+        <p>Bozorda raqobatchilardan professional ko'rinasiz</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 11: NARX -->
+  <div class="slide" id="s11">
+    <div class="sh anim">
+      <div class="sh-tag">Sarmoya</div>
+      <div class="sh-title">Narx va shartlar</div>
+    </div>
+    <div class="price-wrap">
+      <div class="pc anim">
+        <div class="pc-label">Alohida</div>
+        <div class="pc-who">1 kishi</div>
+        <div class="pc-price">$490</div>
+        <div class="pc-note">10 kunlik to'liq kurs</div>
+        <div class="pc-save">Shaxsiy yondashuv<br>To'liq e'tibor</div>
+      </div>
+      <div class="pc hot anim">
+        <div class="pc-label">Guruh</div>
+        <div class="pc-who">2 kishi</div>
+        <div class="pc-price">$690</div>
+        <div class="pc-note">10 kunlik to'liq kurs</div>
+        <div class="pc-save">Har biriga <strong>$345</strong> — <strong>$145 tejaysiz</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 12: FINAL -->
+  <div class="slide" id="s12">
+    <h2 class="anim">Boshlashga<br><em>tayyormisiz?</em></h2>
+    <p class="anim">Joylar cheklangan · Offline format · Shaxsiy yondashuv</p>
+    <div class="contact-box anim">
+      <div class="cline">📱 Telegram: <span>@sizning_username</span></div>
+      <div class="cline">📞 Telefon: <span>+998 XX XXX XX XX</span></div>
+      <div class="cline">📍 Joylashuv: <span>Samarqand</span></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- NAVIGATION -->
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" disabled>←</button>
+  <div class="dots" id="dots"></div>
+  <span class="nav-counter" id="counter">1 / 12</span>
+  <button class="nav-btn" id="nextBtn">→</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const counter = document.getElementById('counter');
+  const slideNum = document.getElementById('slideNum');
+  const progress = document.getElementById('progress');
+  const dotsEl = document.getElementById('dots');
+
+  // Build dots
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.addEventListener('click', () => goTo(i));
+    dotsEl.appendChild(d);
+  }
+
+  function goTo(n) {
+    slides[current].classList.remove('active');
+    dotsEl.children[current].classList.remove('active');
+    current = n;
+    slides[current].classList.add('active');
+    dotsEl.children[current].classList.add('active');
+
+    const num = String(current + 1).padStart(2, '0');
+    const tot = String(total).padStart(2, '0');
+    counter.textContent = `${current + 1} / ${total}`;
+    slideNum.textContent = `${num} / ${tot}`;
+    progress.style.width = `${((current + 1) / total) * 100}%`;
+
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+  }
+
+  prevBtn.addEventListener('click', () => { if (current > 0) goTo(current - 1); });
+  nextBtn.addEventListener('click', () => { if (current < total - 1) goTo(current + 1); });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault();
+      if (current < total - 1) goTo(current + 1);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (current > 0) goTo(current - 1);
+    }
+  });
+
+  // Touch support
+  let touchX = 0;
+  document.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; });
+  document.addEventListener('touchend', e => {
+    const diff = touchX - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 40) {
+      if (diff > 0 && current < total - 1) goTo(current + 1);
+      if (diff < 0 && current > 0) goTo(current - 1);
+    }
+  });
+
+  // Init progress
+  progress.style.width = `${(1 / total) * 100}%`;
+</script>
+
+</body>
+</html>
